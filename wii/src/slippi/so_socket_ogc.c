@@ -108,9 +108,15 @@ void so_socket_set_wifi(int wifi, u16 rateset, u8 retry)
  * session, when config.ini names any (tests: wifi_rate, wifi_retries).
  * Without, nothing is asked of IOS: the connection is as Wii Settings saved
  * it, which leaves both to the Wi-Fi module. */
+/* usb_lan/runtime.c, when the build has the USB LAN drivers (MU_USB_LAN) */
+extern int mu_lan_active(void) __attribute__((weak));
+
 static void tune_wifi(void)
 {
     void* config;
+    if (mu_lan_active && mu_lan_active()) {
+        return; /* a USB LAN adapter is the network: no Wi-Fi to tune */
+    }
     for (int i = 0; i < 300 && !s_wifi_known; i++) {
         so_sleep_us(10000);
     }
@@ -158,7 +164,9 @@ static u32 NetUpThread(void* unused)
      * For netplay on Wi-Fi only (so_socket_set_wifi, which the online client
      * alone calls): an offline game brings the network up too, for console
      * mirroring, and is not to be stopped, nor the driver touched, for it. */
-    if (melee_wii_wifi_roam_guard == NULL || !s_wifi_known || !s_wifi) {
+    if (melee_wii_wifi_roam_guard == NULL || !s_wifi_known || !s_wifi ||
+        (mu_lan_active && mu_lan_active())) /* (a USB LAN adapter: wired) */
+    {
         return 0;
     }
     {

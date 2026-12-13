@@ -229,6 +229,9 @@ int mu_detect(RtlNetHandoff *h)
 			if (round ? waited >= WAIT_AGAIN_MS
 			          : (waited >= WAIT_MS || (count > 0 && waited >= WAIT_OTHERS_MS))) {
 				gprintf("rtlnet: no adapter found (%u USB devices)\r\n", (unsigned)count);
+				/* (USB IDs only, nothing private: which adapter it was, for a report) */
+				for (i = 0; i < count; i++)
+					gprintf("rtlnet: USB device %04x:%04x: no driver here\r\n", list[i].vid, list[i].pid);
 				return -1;
 			}
 			usleep(100 * 1000);

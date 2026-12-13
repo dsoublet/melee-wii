@@ -410,7 +410,10 @@ static s32 do_send(Slot *s, const u8 *data, u32 len, const struct sendto_params 
 			e = udp_send(s->pcb.udp, p);
 		}
 		pbuf_free(p);
-		return e == ERR_OK ? (s32)len : e == ERR_MEM ? E_NOMEM : E_INVAL;
+		/* ERR_IF: the link is down; IOS (and SlippWii's kernel) count the
+		 * datagram as sent and lose it, as a cable would, rather than fail
+		 * the socket */
+		return e == ERR_OK || e == ERR_IF ? (s32)len : e == ERR_MEM ? E_NOMEM : E_INVAL;
 	}
 	/* A blocking send queues all of it before returning, as IOS's does: the console mirroring
 	 * (SlippiNetwork.c) sends a replay message of up to 25 KB in one sendto() and doesn't look

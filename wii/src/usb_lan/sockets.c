@@ -45,9 +45,11 @@ WRAP(poll,(struct pollsd *fds,s32 n,s32 timeout),(fds,n,timeout))
 WRAP(setsockopt,(s32 fd,u32 level,u32 opt,const void *value,socklen_t len),(fd,level,opt,value,len))
     rtlk_lock();
     Slot *s=slot_of(fd);
-    int r=s ? E_NOTSUP : E_BADF;
+    /* Options it doesn't act on succeed, as in SlippWii's kernel */
+    int r=s ? 0 : E_BADF;
     if (s && value && len>=sizeof(int)) {
-        if (s->type==T_TCP && s->pcb.tcp && level==IPPROTO_TCP && opt==TCP_NODELAY) {
+        /* (not on a listening pcb: it has no flags field to write) */
+        if (s->type==T_TCP && s->pcb.tcp && s->state!=S_LISTENING && level==IPPROTO_TCP && opt==TCP_NODELAY) {
             if (*(const int*)value) tcp_nagle_disable(s->pcb.tcp);
             else tcp_nagle_enable(s->pcb.tcp);
             r=0;

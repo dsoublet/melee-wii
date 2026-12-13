@@ -35,13 +35,21 @@ SoLink so_link_parse(const u8 *data, u32 len)
 	return SO_LINK_UNKNOWN;
 }
 
+/* usb_lan/runtime.c, when the build has the USB LAN drivers (MU_USB_LAN) */
+extern int mu_lan_active(void) __attribute__((weak));
+
 SoLink so_link_detect(void)
 {
 	/* Only the slots' first bytes matter: read up to the last one. (A buffer
 	 * of its own: the launcher asks before so_alloc has its arena.) */
 	static u8 buf[HEADER_SIZE + (SLOTS - 1) * SLOT_SIZE + 1];
 	SoLink link = SO_LINK_UNKNOWN;
-	int got = so_read_nand(SO_LINK_CONFIG_PATH, buf, sizeof(buf));
+	int got;
+	/* A USB LAN adapter the Wii's own drivers don't know is the network
+	 * whatever Wii Settings selects: the wired profile, no Wi-Fi steps */
+	if (mu_lan_active && mu_lan_active())
+		return SO_LINK_WIRED;
+	got = so_read_nand(SO_LINK_CONFIG_PATH, buf, sizeof(buf));
 	if (got > 0)
 		link = so_link_parse(buf, (u32)got);
 	else
